@@ -1,11 +1,7 @@
-content = """venv/
+venv/
 .env
 __pycache__/
 *.pyc
 data/monitors/
 data/history/
 data/incidents.json
-"""
-with open('.gitignore', 'w') as f:
-    f.write(content)
-print('done')
