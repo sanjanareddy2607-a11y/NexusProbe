@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NexusProbe — API Health Intelligence</title>
+<style>
+:root {
+  --bg: #080b14;
+  --surface: #0f1420;
+  --surface2: #161d2e;
+  --border: #1e2a40;
+  --border2: #2a3a58;
+  --accent: #3b82f6;
+  --accent2: #60a5fa;
+  --green: #10b981;
+  --red: #ef4444;
+  --yellow: #f59e0b;
+  --purple: #8b5cf6;
+  --text: #e2e8f0;
+  --muted: #64748b;
+  --muted2: #94a3b8;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+nav {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 2rem; height: 56px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(8,11,20,0.95);
+  position: sticky; top: 0; z-index: 100;
+}
+.logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.1rem; }
+.logo-icon { width: 30px; height: 30px; background: linear-gradient(135deg, #3b82f6, #8b5cf6); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+.nav-right { display: flex; align-items: center; gap: 12px; font-size: 0.8rem; color: var(--muted2); }
+.pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px var(--green); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+.main { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; }
+.page-header { margin-bottom: 2rem; }
+.page-header h1 { font-size: 1.5rem; font-weight: 700; }
+.page-header p { color: var(--muted2); font-size: 0.88rem; margin-top: 0.25rem; }
+
+.stats { display: grid; grid-template-columns: repeat(5,1fr); gap: 1rem; margin-bottom: 2rem; }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; }
+.stat-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: .5rem; }
+.stat-value { font-size: 2rem; font-weight: 700; line-height: 1; }
+
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+.card-header { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); }
+.card-title { font-size: .88rem; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.card-body { padding: 1.25rem; }
+.full { grid-column: span 2; }
+
+label { display: block; font-size: .72rem; font-weight: 500; color: var(--muted2); margin-bottom: .3rem; text-transform: uppercase; letter-spacing: .04em; }
+input, select { width: 100%; padding: .55rem .85rem; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: .88rem; margin-bottom: .75rem; }
+input:focus, select:focus { outline: none; border-color: var(--accent); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: .55rem 1.1rem; border-radius: 8px; font-size: .85rem; font-weight: 600; cursor: pointer; border: none; transition: all .2s; }
+.btn-primary { background: var(--accent); color: #fff; width: 100%; margin-top: .25rem; }
+.btn-primary:hover { background: #2563eb; transform: translateY(-1px); }
+.btn-sm { padding: .3rem .7rem; font-size: .75rem; border-radius: 6px; }
+.btn-red { background: rgba(239,68,68,.15); color: var(--red); border: 1px solid rgba(239,68,68,.3); }
+.btn-blue { background: rgba(59,130,246,.15); color: var(--accent2); border: 1px solid rgba(59,130,246,.3); }
+.btn-ghost { background: transparent; color: var(--muted2); border: 1px solid var(--border); font-size: .78rem; padding: .3rem .8rem; cursor: pointer; }
+.btn-ghost:hover { background: var(--surface2); color: var(--text); }
+
+.monitor-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: .75rem; display: flex; align-items: center; gap: 1rem; transition: all .3s; }
+.monitor-card:hover { border-color: var(--border2); }
+.monitor-card.healthy { border-left: 3px solid var(--green); }
+.monitor-card.degraded { border-left: 3px solid var(--yellow); }
+.monitor-card.down { border-left: 3px solid var(--red); }
+.monitor-card.unknown { border-left: 3px solid var(--muted); }
+
+.status-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.dot-healthy  { background: var(--green); box-shadow: 0 0 6px var(--green); animation: pulse 2s infinite; }
+.dot-degraded { background: var(--yellow); }
+.dot-down     { background: var(--red); box-shadow: 0 0 8px var(--red); animation: pulse 1s infinite; }
+.dot-unknown  { background: var(--muted); }
+
+.monitor-info { flex: 1; min-width: 0; }
+.monitor-name { font-weight: 600; font-size: .9rem; margin-bottom: .2rem; }
+.monitor-url  { font-size: .75rem; color: var(--muted2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.monitor-meta { display: flex; gap: 1rem; font-size: .75rem; color: var(--muted2); margin-top: .25rem; }
+.monitor-actions { display: flex; gap: .5rem; flex-shrink: 0; }
+
+.pill { display: inline-flex; align-items: center; gap: 4px; font-size: .7rem; font-weight: 600; padding: 2px 8px; border-radius: 20px; text-transform: uppercase; letter-spacing: .04em; }
+.pill-healthy  { background: rgba(16,185,129,.12); color: var(--green); border: 1px solid rgba(16,185,129,.2); }
+.pill-degraded { background: rgba(245,158,11,.12); color: var(--yellow); border: 1px solid rgba(245,158,11,.2); }
+.pill-down     { background: rgba(239,68,68,.12); color: var(--red); border: 1px solid rgba(239,68,68,.2); }
+.pill-unknown  { background: rgba(100,116,139,.12); color: var(--muted2); border: 1px solid rgba(100,116,139,.2); }
+
+.incident-row { padding: .85rem 0; border-bottom: 1px solid rgba(30,42,64,.5); }
+.incident-row:last-child { border-bottom: none; }
+.inc-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: .4rem; }
+.inc-name { font-weight: 600; color: var(--text); font-size: .88rem; }
+.inc-detail { color: var(--muted2); font-size: .8rem; line-height: 1.7; }
+.sev-badge { font-size: .68rem; font-weight: 700; padding: 2px 7px; border-radius: 4px; }
+.sev-high { background: rgba(239,68,68,.15); color: var(--red); }
+.sev-med  { background: rgba(245,158,11,.15); color: var(--yellow); }
+.sev-low  { background: rgba(16,185,129,.15); color: var(--green); }
+
+.empty { text-align: center; padding: 2.5rem 1rem; color: var(--muted); font-size: .85rem; }
+.empty-icon { font-size: 2rem; margin-bottom: .5rem; opacity: .3; }
+
+.checking { opacity: 0.6; pointer-events: none; }
+.flash { animation: flash 0.5s ease; }
+@keyframes flash { 0%{background:rgba(59,130,246,.2)} 100%{background:transparent} }
+
+@media(max-width:700px) {
+  .grid2 { grid-template-columns: 1fr; }
+  .full  { grid-column: span 1; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .form-row { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">
+    <div class="logo-icon">🔬</div>
+    NexusProbe
+  </div>
+  <div class="nav-right">
+    <div class="pulse"></div>
+    <span>Monitoring Active</span>
+    <span style="color:var(--border2)">|</span>
+    <span id="nav-summary">Loading...</span>
+  </div>
+</nav>
+
+<div class="main">
+  <div class="page-header">
+    <h1>API Health Intelligence Dashboard</h1>
+    <p>Autonomous monitoring with AI-powered root cause analysis</p>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-label">Total Monitors</div>
+      <div class="stat-value" id="s-total">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Healthy</div>
+      <div class="stat-value" id="s-healthy" style="color:var(--green)">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Degraded</div>
+      <div class="stat-value" id="s-degraded" style="color:var(--yellow)">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Down</div>
+      <div class="stat-value" id="s-down" style="color:var(--red)">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Open Incidents</div>
+      <div class="stat-value" id="s-incidents" style="color:var(--purple)">0</div>
+    </div>
+  </div>
+
+  <div class="grid2">
+
+    <!-- ADD MONITOR FORM -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">+ Add Monitor</div>
+      </div>
+      <div class="card-body">
+        <div class="form-row">
+          <div>
+            <label>Monitor Name</label>
+            <input id="f-name" placeholder="GitHub API"/>
+          </div>
+          <div>
+            <label>Endpoint URL</label>
+            <input id="f-url" placeholder="https://api.example.com"/>
+          </div>
+        </div>
+        <div class="form-row">
+          <div>
+            <label>Method</label>
+            <select id="f-method">
+              <option>GET</option>
+              <option>POST</option>
+            </select>
+          </div>
+          <div>
+            <label>Check Interval (seconds)</label>
+            <input id="f-interval" type="number" value="60"/>
+          </div>
+        </div>
+        <div class="form-row">
+          <div>
+            <label>Expected Status Code</label>
+            <input id="f-status" type="number" value="200"/>
+          </div>
+          <div>
+            <label>Alert Email</label>
+            <input id="f-email" placeholder="you@gmail.com"/>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="addMonitor()">
+          Start Monitoring
+        </button>
+        <div id="add-status" style="margin-top:.75rem; font-size:.82rem; color:var(--muted2);"></div>
+      </div>
+    </div>
+
+    <!-- ACTIVE MONITORS -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Active Monitors</div>
+        <button class="btn btn-ghost" onclick="loadAll()">Refresh</button>
+      </div>
+      <div class="card-body" id="monitors-list">
+        <div class="empty">
+          <div class="empty-icon">📡</div>
+          No monitors yet
+        </div>
+      </div>
+    </div>
+
+    <!-- INCIDENT LOG -->
+    <div class="card full">
+      <div class="card-header">
+        <div class="card-title">Incident Log</div>
+        <button class="btn btn-ghost" onclick="loadIncidents()">Refresh</button>
+      </div>
+      <div class="card-body" id="incidents-list">
+        <div class="empty">
+          <div class="empty-icon">✅</div>
+          No incidents recorded yet
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const API = "";
+
+// ── Load summary stats ──
+async function loadSummary() {
+  try {
+    const r = await fetch(API + "/summary");
+    const d = await r.json();
+    document.getElementById("s-total").textContent    = d.total || 0;
+    document.getElementById("s-healthy").textContent  = d.healthy || 0;
+    document.getElementById("s-degraded").textContent = d.degraded || 0;
+    document.getElementById("s-down").textContent     = d.down || 0;
+    document.getElementById("s-incidents").textContent= d.open_incidents || 0;
+    document.getElementById("nav-summary").textContent =
+      (d.healthy || 0) + " healthy · " + (d.down || 0) + " down";
+  } catch(e) {
+    console.error("Summary error:", e);
+  }
+}
+
+// ── Load monitors list ──
+async function loadMonitors() {
+  try {
+    const r = await fetch(API + "/monitors");
+    const d = await r.json();
+    const el = document.getElementById("monitors-list");
+
+    if (!d.monitors || d.monitors.length === 0) {
+      el.innerHTML = '<div class="empty"><div class="empty-icon">📡</div>No monitors yet — add one on the left</div>';
+      return;
+    }
+
+    el.innerHTML = d.monitors.map(function(m) {
+      const st   = m.latest_status || "unknown";
+      const time = m.last_checked && m.last_checked !== "Never"
+        ? new Date(m.last_checked).toLocaleTimeString()
+        : "Never";
+      const ms = m.latest_response_ms ? m.latest_response_ms + "ms" : "0ms";
+
+      return '<div class="monitor-card ' + st + '" id="mc-' + m.id + '">' +
+        '<div class="status-dot dot-' + st + '"></div>' +
+        '<div class="monitor-info">' +
+          '<div class="monitor-name">' + m.name + '</div>' +
+          '<div class="monitor-url">' + m.url + '</div>' +
+          '<div class="monitor-meta">' +
+            '<span>' + ms + '</span>' +
+            '<span>every ' + m.interval + 's</span>' +
+            '<span>checked: ' + time + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<span class="pill pill-' + st + '">' + st + '</span>' +
+        '<div class="monitor-actions">' +
+          '<button class="btn btn-sm btn-blue" onclick="manualCheck(\'' + m.id + '\')">Check Now</button>' +
+          '<button class="btn btn-sm btn-red" onclick="deleteMonitor(\'' + m.id + '\')">Remove</button>' +
+        '</div>' +
+      '</div>';
+    }).join("");
+
+  } catch(e) {
+    console.error("Monitors error:", e);
+  }
+}
+
+// ── Load incidents ──
+async function loadIncidents() {
+  try {
+    const r = await fetch(API + "/incidents");
+    const d = await r.json();
+    const el = document.getElementById("incidents-list");
+
+    if (!d.incidents || d.incidents.length === 0) {
+      el.innerHTML = '<div class="empty"><div class="empty-icon">✅</div>No incidents recorded yet</div>';
+      return;
+    }
+
+    const recent = d.incidents.slice(-20).reverse();
+    el.innerHTML = recent.map(function(inc) {
+      const sev  = inc.severity || 5;
+      const scls = sev >= 7 ? "sev-high" : sev >= 4 ? "sev-med" : "sev-low";
+      const slbl = sev >= 7 ? "HIGH" : sev >= 4 ? "MED" : "LOW";
+      const stpill = inc.status === "resolved"
+        ? '<span class="pill pill-healthy">RESOLVED</span>'
+        : '<span class="pill pill-down">OPEN</span>';
+      const time = inc.created_at ? new Date(inc.created_at).toLocaleString() : "";
+
+      return '<div class="incident-row">' +
+        '<div class="inc-header">' +
+          '<span class="inc-name">' + inc.monitor_name + ' — ' + inc.url + '</span>' +
+          '<div style="display:flex;gap:6px;align-items:center">' +
+            '<span class="sev-badge ' + scls + '">SEV ' + sev + ' ' + slbl + '</span>' +
+            stpill +
+          '</div>' +
+        '</div>' +
+        '<div class="inc-detail">' +
+          '<strong>Root Cause:</strong> ' + (inc.root_cause || "Analyzing...") + '<br/>' +
+          '<strong>Fix:</strong> ' + (inc.fix_suggestion || "See alert email") + '<br/>' +
+          '<strong>Recovery:</strong> ' + (inc.estimated_recovery || "Unknown") +
+          ' &nbsp;·&nbsp; <span style="color:var(--muted)">' + time + '</span>' +
+        '</div>' +
+      '</div>';
+    }).join("");
+
+  } catch(e) {
+    console.error("Incidents error:", e);
+  }
+}
+
+// ── Load everything ──
+async function loadAll() {
+  await loadSummary();
+  await loadMonitors();
+  await loadIncidents();
+}
+
+// ── Add a new monitor ──
+async function addMonitor() {
+  const name     = document.getElementById("f-name").value.trim();
+  const url      = document.getElementById("f-url").value.trim();
+  const method   = document.getElementById("f-method").value;
+  const interval = parseInt(document.getElementById("f-interval").value) || 60;
+  const status   = parseInt(document.getElementById("f-status").value) || 200;
+  const email    = document.getElementById("f-email").value.trim();
+  const statusEl = document.getElementById("add-status");
+
+  if (!name || !url) {
+    statusEl.textContent = "Name and URL are required.";
+    statusEl.style.color = "var(--red)";
+    return;
+  }
+
+  statusEl.textContent = "Adding monitor...";
+  statusEl.style.color = "var(--muted2)";
+
+  try {
+    const r = await fetch(API + "/monitors", {
+      method:  "POST",
+      headers: {"Content-Type": "application/json"},
+      body:    JSON.stringify({
+        name:            name,
+        url:             url,
+        method:          method,
+        interval:        interval,
+        expected_status: status,
+        alert_email:     email
+      })
+    });
+
+    if (r.ok) {
+      document.getElementById("f-name").value  = "";
+      document.getElementById("f-url").value   = "";
+      document.getElementById("f-email").value = "";
+      statusEl.textContent = "Monitor added successfully!";
+      statusEl.style.color = "var(--green)";
+      setTimeout(function() { statusEl.textContent = ""; }, 3000);
+      loadAll();
+    } else {
+      const err = await r.json();
+      statusEl.textContent = "Error: " + JSON.stringify(err);
+      statusEl.style.color = "var(--red)";
+    }
+  } catch(e) {
+    statusEl.textContent = "Error: " + e.message;
+    statusEl.style.color = "var(--red)";
+  }
+}
+
+// ── Manual check ──
+async function manualCheck(id) {
+  const card = document.getElementById("mc-" + id);
+  if (card) card.classList.add("checking");
+
+  try {
+    const r = await fetch(API + "/check/" + id, {method: "POST"});
+    const d = await r.json();
+
+    // Refresh everything after check
+    await loadAll();
+
+    // Flash the updated card
+    const updated = document.getElementById("mc-" + id);
+    if (updated) updated.classList.add("flash");
+
+    // Show result in a clean notification instead of alert
+    const statusEl = document.getElementById("add-status");
+    statusEl.textContent = "Check result for " + id + ": " + d.status + " (" + d.status_code + ") - " + d.response_time_ms + "ms";
+    statusEl.style.color = d.status === "healthy" ? "var(--green)" : "var(--red)";
+    setTimeout(function() { statusEl.textContent = ""; }, 5000);
+
+  } catch(e) {
+    console.error("Check error:", e);
+  }
+
+  if (card) card.classList.remove("checking");
+}
+
+// ── Delete monitor ──
+async function deleteMonitor(id) {
+  if (!confirm("Remove this monitor?")) return;
+
+  try {
+    await fetch(API + "/monitors/" + id, {method: "DELETE"});
+    await loadAll();
+  } catch(e) {
+    console.error("Delete error:", e);
+  }
+}
+
+// ── Auto refresh every 30 seconds ──
+loadAll();
+setInterval(loadAll, 30000);
+</script>
+</body>
+</html>

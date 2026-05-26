@@ -1,0 +1,7 @@
+venv/
+.env
+__pycache__/
+*.pyc
+data/monitors/
+data/history/
+data/incidents.json

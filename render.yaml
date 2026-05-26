@@ -1,0 +1,17 @@
+content = """services:
+  - type: web
+    name: nexusprobe
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port 10000
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: ALERT_EMAIL
+        sync: false
+"""
+with open('render.yaml', 'w') as f:
+    f.write(content)
+print('done')
